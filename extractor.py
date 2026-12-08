@@ -38,6 +38,12 @@ Rules:
   "Flying to Delhi tomorrow" is travel, not residence.
 - Nothing worth remembering -> {"facts": []}"""
 
+SPEAKERS_ADDON = """
+
+OVERRIDE for this message: it is a conversation between {names}.
+Extract facts about BOTH people. Start each fact with the person's name instead of "User"
+(e.g. "Caroline lives in Boston"). Prefix every subject with the person's lowercase first name
+(e.g. caroline_residence, melanie_family) so the two people's facts never mix."""
 
 class Fact(BaseModel):
     text: str = Field(min_length=3)
@@ -78,13 +84,17 @@ class FactList(BaseModel):
     facts: list[Fact]
 
 
-def extract(message: str, existing_subjects: list[str], now: datetime) -> list[Fact]:
+def extract(message: str, existing_subjects: list[str], now: datetime,
+            speakers: list[str] | None = None) -> list[Fact]:
+    system = SYSTEM
+    if speakers:
+        system += SPEAKERS_ADDON.replace("{names}", " and ".join(speakers))
     user = (
         f"Existing subjects: {json.dumps(sorted(existing_subjects))}\n"
         f"Today: {now.date().isoformat()}\n"
         f"Message: {message}"
     )
-    msgs = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": user}]
+    msgs = [{"role": "system", "content": system}, {"role": "user", "content": user}]
 
     for _ in range(2):  # try, retry once, then skip
         try:

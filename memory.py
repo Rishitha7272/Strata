@@ -24,10 +24,11 @@ class Recall:
             raise ValueError(policy)
         self._decide = decide
 
-    def remember(self, message: str, now: datetime | None = None) -> list[dict]:
+    def remember(self, message: str, now: datetime | None = None,
+                 speakers: list[str] | None = None) -> list[dict]:
         now = now or datetime.now()
         out = []
-        for f in extract(message, self.s.subjects(), now):
+        for f in extract(message, self.s.subjects(), now, speakers):
             cands = find_candidates(f, self.s, self.v)
             d = self._decide(f, cands, build_all(f, cands, self.s, now))
             mid = self.ex.apply(d, now, f)
@@ -50,7 +51,7 @@ class Recall:
 
     def history(self, subject: str) -> list[dict]:
         return self.s.history(subject)
-        
+
     def maintain(self, now: datetime | None = None) -> list[dict]:
         from maintenance import run
         return run(self.s, self.ex, now or datetime.now())
