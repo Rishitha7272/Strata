@@ -55,3 +55,6 @@ class Recall:
     def maintain(self, now: datetime | None = None) -> list[dict]:
         from maintenance import run
         return run(self.s, self.ex, now or datetime.now())
+    
+    def size(self) -> int:
+        return self.s.count_active()
