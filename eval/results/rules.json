@@ -1,0 +1,15 @@
+{
+  "stale": {
+    "n": 50,
+    "qa_acc": 98.0,
+    "current_acc": 100,
+    "stale_err": 0,
+    "temporal_acc": 90.0,
+    "expired_acc": 100,
+    "merged_acc": 100,
+    "duplicate_acc": 100,
+    "mem_size": 1.06,
+    "remember_ms": 3220,
+    "recall_ms": 11
+  }
+}

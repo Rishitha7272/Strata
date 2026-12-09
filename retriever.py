@@ -5,7 +5,7 @@ from datetime import datetime
 from store import parse
 
 TEMPORAL = re.compile(
-    r"\b(before|used to|previous(ly)?|earlier|formerly|originally|last year|"
+    r"\b(before|used? to|previous(ly)?|earlier|formerly|originally|last year|"
     r"history|in the past|anymore|(19|20)\d{2})\b",
     re.I,
 )

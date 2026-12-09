@@ -1,0 +1,22 @@
+{
+  "stale": {
+    "n": 50,
+    "qa_acc": 38.0,
+    "current_acc": 15.0,
+    "stale_err": 5.0,
+    "temporal_acc": 50.0,
+    "expired_acc": 0,
+    "merged_acc": 85.7,
+    "duplicate_acc": 100,
+    "mem_size": 2.16,
+    "remember_ms": 2260,
+    "recall_ms": 14
+  },
+  "locomo": {
+    "n": 37,
+    "qa_acc": 35.1,
+    "multi_hop": 40.0,
+    "single_hop": 50.0,
+    "temporal": 8.3
+  }
+}

@@ -14,9 +14,11 @@ BASE = datetime(2026, 1, 1)
 day = lambda n: BASE + timedelta(days=n)
 
 
-def F(text, subject, type="stable", replaces=False, conf=0.95, offset=0, exp=None):
-    return Fact(text=text, subject=subject, type=type, confidence=conf,
-                replaces_previous=replaces, valid_from_offset_days=offset, expires_in_days=exp)
+def F(text, subject, type="stable", replaces=False, conf=0.95, offset=0, exp=None, src=""):
+    f = Fact(text=text, subject=subject, type=type, confidence=conf,
+             replaces_previous=replaces, valid_from_offset_days=offset, expires_in_days=exp)
+    f.source = src
+    return f
 
 
 @pytest.fixture
@@ -49,7 +51,8 @@ def test_noop_duplicate(mem):
 def test_archive(mem):
     s, v, _ = mem
     _, cid = process(F("User lives in Chennai", "residence"), mem, day(0))
-    d, bid = process(F("User lives in Bangalore", "residence", replaces=True, offset=30), mem, day(240))
+    d, bid = process(F("User lives in Bangalore", "residence", replaces=True, offset=30,
+                       src="I moved to Bangalore last month."), mem, day(240))
     assert d.action == "ARCHIVE"
     old = s.get(cid)
     assert old["status"] == "archived" and old["valid_to"].startswith("2026-07-30")  # Day 210
@@ -60,7 +63,8 @@ def test_archive(mem):
 def test_update(mem):
     s, _, _ = mem
     _, did = process(F("User has a dog named Buddy", "pets"), mem, day(0))
-    d, uid = process(F("User has a dog named Scout", "pets", replaces=False), mem, day(240))
+    d, uid = process(F("User has a dog named Scout", "pets", replaces=False,
+                       src="Got another dog, his name is Scout."), mem, day(240))
     assert d.action == "UPDATE" and uid == did
     text = s.get(did)["text"]
     assert "Buddy" in text and "Scout" in text, text
@@ -111,3 +115,20 @@ def test_rollback_keeps_stores_in_sync(mem):
     assert s.get(cid)["status"] == "active"
     assert s.count_active() == 1
     assert v.search("where do I live?", statuses=("active",))[0]["id"] == cid
+
+
+def test_archive_without_nli_conflict(mem):
+    s, _, _ = mem
+    _, sid = process(F("User is learning Spanish", "education"), mem, day(0))
+    d, _ = process(F("User is learning Japanese", "education", replaces=True,
+                     src="Gave up Spanish, I'm learning Japanese now."), mem, day(90))
+    assert d.action == "ARCHIVE"
+    assert s.get(sid)["status"] == "archived"
+
+
+def test_negation_archives_even_if_flag_missed(mem):
+    s, _, _ = mem
+    _, bid = process(F("User plays badminton every weekend", "hobbies"), mem, day(0))
+    d, _ = process(F("User does not play badminton", "hobbies", replaces=False), mem, day(150))
+    assert d.action == "ARCHIVE"
+    assert s.get(bid)["status"] == "archived"
