@@ -15,9 +15,9 @@ def is_temporal(query: str) -> bool:
     return bool(TEMPORAL.search(query))
 
 
-def retrieve(query: str, store, index, now: datetime, k: int = 5) -> list[dict]:
-    temporal = is_temporal(query)
-    statuses = ("active", "archived") if temporal else ("active",)
+def retrieve(query: str, store, index, now: datetime, k: int = 5,
+             temporal: bool = True, filter_expired: bool = True) -> list[dict]:
+    statuses = ("active", "archived") if temporal and is_temporal(query) else ("active",)
 
     hits = {h["id"]: h["similarity"] for h in index.search(query, k=k * 2, statuses=statuses)}
     rows = store.get_many(list(hits))
@@ -25,7 +25,7 @@ def retrieve(query: str, store, index, now: datetime, k: int = 5) -> list[dict]:
     results = []
     for m in rows:
         exp = parse(m["expires_at"])
-        if exp and exp < now:            # expired but maintenance hasn't run yet
+        if filter_expired and exp and exp < now:
             continue
         age = max(0, (now - parse(m["valid_from"])).days)
         recency = math.exp(-age / 365)
@@ -38,7 +38,6 @@ def retrieve(query: str, store, index, now: datetime, k: int = 5) -> list[dict]:
 
     store.bump_access([r["id"] for r in results], now)
     return results
-
 
 def format_memories(results: list[dict]) -> str:
     lines = []

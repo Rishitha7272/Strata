@@ -33,8 +33,9 @@ def merge_texts(texts: list[str]) -> str:
 class Executor:
     """Writes SQLite first, then Chroma. Any failure → SQLite rollback + Chroma undo."""
 
-    def __init__(self, store, index):
+    def __init__(self, store, index, hard_delete: bool = False):
         self.s, self.v = store, index
+        self.hard_delete = hard_delete   # ablation: delete old facts instead of archiving
 
     def apply(self, d: Decision, now: datetime, fact=None) -> str | None:
         undo = []
@@ -78,11 +79,18 @@ class Executor:
 
     def _archive(self, d, now, fact, undo):
         old = self.s.get(d.target_id)
-        self.s.archive(d.target_id, now, valid_to=fact.valid_from(now))
-        self.s.log("ARCHIVE", d.target_id, now, reason=d.reason,
-                   old_text=old["text"], policy=d.policy)
-        self.v.set_status(d.target_id, "archived")
-        undo.append(lambda: self.v.set_status(d.target_id, "active"))
+        if self.hard_delete:
+            self.s.delete(d.target_id)
+            self.s.log("DELETE", d.target_id, now, reason=d.reason + " (ablation: hard delete)",
+                       old_text=old["text"], policy=d.policy)
+            self.v.delete(d.target_id)
+            undo.append(lambda: self.v.add(old["id"], old["text"], old["subject"], old["status"]))
+        else:
+            self.s.archive(d.target_id, now, valid_to=fact.valid_from(now))
+            self.s.log("ARCHIVE", d.target_id, now, reason=d.reason,
+                       old_text=old["text"], policy=d.policy)
+            self.v.set_status(d.target_id, "archived")
+            undo.append(lambda: self.v.set_status(d.target_id, "active"))
         return self._retain(Decision("RETAIN", reason=f"replaces {d.target_id}", policy=d.policy),
                             now, fact, undo)
 

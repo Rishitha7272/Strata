@@ -12,10 +12,15 @@ MERGE_MIN_ENTAIL = 0.7   # merged text must entail every original
 FORGET_MAX_CONF = 0.6
 
 
-def run(store, executor, now: datetime) -> list[dict]:
-    return (expire(store, executor, now)
-            + consolidate(store, executor, now)
-            + forget_stale(store, executor, now))
+def run(store, executor, now: datetime, skip=frozenset()) -> list[dict]:
+    out = []
+    if "expire" not in skip:
+        out += expire(store, executor, now)
+    if "consolidate" not in skip:
+        out += consolidate(store, executor, now)
+    if "forget" not in skip:
+        out += forget_stale(store, executor, now)
+    return out
 
 
 def expire(s, ex, now) -> list[dict]:

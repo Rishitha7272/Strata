@@ -42,7 +42,7 @@ def relation(old: str, new: str, said: str = "") -> str:
     return rel if rel in {"same", "add", "replace"} else "add"
 
 
-def decide(fact, candidates: list[dict], features: list[dict]) -> Decision:
+def decide(fact, candidates: list[dict], features: list[dict], tiebreak: bool = True) -> Decision:
     pairs = sorted(zip(candidates, features), key=lambda p: -p[1]["similarity"])
 
     # Guard: a temporary fact never touches a non-temporary memory
@@ -73,6 +73,9 @@ def decide(fact, candidates: list[dict], features: list[dict]) -> Decision:
         if f["same_subject"] and (f["contradiction"] >= CONTRA or f["similarity"] >= min_sim):
             said = fact.source if len(fact.source) <= 1000 else ""
             rel = relation(c["text"], fact.text, said)
+            if not tiebreak:
+                return Decision("UPDATE", target_id=c["id"],
+                                reason=f"adds to existing {fact.subject} fact (no tie-break)")
             if rel == "same":
                 return Decision("NOOP", target_id=c["id"], reason="same fact (LLM check)")
             if rel == "replace":
