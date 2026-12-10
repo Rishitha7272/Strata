@@ -14,26 +14,29 @@ It is exposed over **MCP**, so Claude, GPT, or any agent can share one memory.
 
 ## Results
 
-**50 hand-written cases** (20 current · 10 before · 8 expired · 7 merged · 5 duplicate).
-All systems use the **same extractor, answer model (`gpt-oss-120b`), and judge (`gpt-oss-20b`)**.
-Only the memory policy differs.
+**50 hand-written cases** (20 current · 10 before · 8 expired · 7 merged · 5 duplicate) plus a
+**LoCoMo subset** (1 conversation, 3 sessions). All systems use the **same extractor, answer model
+(`gpt-oss-120b`), and judge (`gpt-oss-20b`)**. Only the memory policy differs.
 
-| System | QA % | Current % | Stale err % ↓ | Temporal % | Expired % | Merged % | Dup % | Mem size ↓ | Remember ms ↓ |
-|---|---|---|---|---|---|---|---|---|---|
-| Naive vector store (add-only) | 38.0 | 15.0 | 5.0 | 50.0 | 0 | 85.7 | 100 | 2.16 | 2260 |
-| **Recall: rules + LLM tie-break** | **98.0** | **100** | **0** | 90.0 | **100** | **100** | **100** | **1.06** | 3220 |
-| Recall: LLM policy | 98.0 | 100 | 0 | 90.0 | 100 | 100 | 100 | 1.30 | 4330 |
-| Recall: learned policy (no LLM decisions) | 96.0 | 95.0 | 0 | 90.0 | 100 | 100 | 100 | 1.10 | **3111** |
+| System | QA % | Current % | Stale err % ↓ | Temporal % | Expired % | Merged % | Dup % | Mem size ↓ | Remember ms ↓ | LoCoMo QA % |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Naive vector store (add-only) | 40.0 | 25.0 | 15.0 | 10.0 | 25.0 | 100 | 100 | 2.14 | 3416 | 21.1 |
+| **Recall: rules + LLM tie-break** | **98.0** | **100** | **0** | **90.0** | **100** | **100** | **100** | 1.16 | 3842 | **26.3** |
+| Recall: LLM policy | 98.0 | 100 | 0 | 90.0 | 100 | 100 | 100 | 1.30 | 4330 | – |
+| Recall: learned policy (no LLM decisions) | 96.0 | 95.0 | 0 | 90.0 | 100 | 100 | 100 | **1.10** | **3111** | – |
 
 **What the numbers say**
-- **The naive store fails quietly.** It rarely answers with the stale value; shown "lives in Chennai"
-  and "lives in Bangalore" with no dates, it mostly says *"I don't know"*. Current-fact accuracy: **15%**.
-- **Recall answers current facts correctly 100% of the time** and still answers "before" questions
-  from the archive.
-- **Rules + LLM tie-break matches the full LLM policy** (98%) with **19% fewer memories** and
-  **26% lower latency**, because the LLM is only asked about ambiguous conflicts.
-- **The learned policy** (gradient boosting on synthetic data) makes **no LLM calls for decisions**,
-  is the fastest, and loses only 2 points.
+- **The naive store gets current facts right only 25% of the time.** Shown "lives in Chennai" and
+  "lives in Bangalore" with no dates, it either answers with the stale value (15%) or says *"I don't know"*.
+- **Recall answers current facts correctly 100% of the time**, with **0% stale answers**, and still
+  answers "before" questions from the archive. It also keeps **about half as many memories**.
+- **Rules + LLM tie-break matches the full LLM policy** (98%) with **~11% fewer memories and ~11% lower
+  latency**, because the LLM is only asked about ambiguous conflicts.
+- **The learned policy** makes **no LLM calls for decisions**, is the fastest and smallest, and loses
+  only 2 points.
+- **On LoCoMo** (general long-conversation QA), Recall does not hurt and scores slightly higher than naive.
+
+*Scores vary by a few points between runs because gpt-oss is not fully deterministic.*
 
 ### Ablations: every component earns its place
 12 targeted cases (1 case = 8.3 pts), rules policy, one capability switched off at a time.
@@ -99,8 +102,8 @@ Only the memory policy differs.
 - **Data:** 780 synthetic (old fact, new fact, user message) pairs from templates (replace, add,
   duplicate, negation, separate, unrelated, temporary vs stable), with noisy cue words so the model
   can't shortcut. Features come from the real pipeline (embeddings, NLI, metadata) plus 3 text cues.
-- **Model:** gradient boosting, 5-fold CV **95.3%**; top features: similarity, extractor's
-  "replaces" flag, "add" cue words.
+- **Model:** gradient boosting, 5-fold CV **95.3%**; top features: similarity, the extractor's
+  "replaces" flag, and "add" cue words.
 - **Lesson:** the first version scored **99.9% CV but 86% on real cases**. Its synthetic data was too
   clean. Adding hard negatives and cue noise **lowered CV and raised real accuracy to 96%**.
 
@@ -126,12 +129,14 @@ Then: *"Use the recall tool to remember: I live in Pune and work at TCS."*
 
 **Use it from GPT (same memory)**
 ```bash
-python demo_gpt_client.py "Where do I live?"
+python demo_gpt_client.py "Where do I live and where do I work?"
 ```
 
 **Reproduce the results**
 ```bash
+curl -L https://raw.githubusercontent.com/snap-research/locomo/main/data/locomo10.json -o eval/locomo10.json
 python eval/run_eval.py --systems naive rules llm learned
+python eval/run_eval.py --systems naive rules --locomo --sessions 3
 python eval/show_failures.py rules
 python learn/build_dataset.py && python learn/train.py
 python eval/ablations.py --ids 1 3 13 14 21 29 31 37 40 41 46 50
@@ -160,7 +165,8 @@ python eval/ablations.py --ids 1 3 13 14 21 29 31 37 40 41 46 50
 | `eval/` | Test set, LoCoMo loader, runner, judge, ablations, results |
 
 ## Limitations
-- **Small, hand-written test set** (50 cases), graded by an LLM judge; ablations on 12 cases.
+- **Small, hand-written test set** (50 cases), graded by an LLM judge; ablations on 12 cases;
+  LoCoMo on a small subset (1 conversation, 3 sessions).
 - **Extractor misses** some short statements ("My phone is an iPhone 12"). This is the one failure
   shared by every policy.
 - **Learned policy** can pick the wrong target when one message both adds and negates facts.
@@ -171,6 +177,7 @@ python eval/ablations.py --ids 1 3 13 14 21 29 31 37 40 41 46 50
 - Latency includes remote LLM calls and depends on provider rate limits.
 
 ## Roadmap
+- Web UI: chat playground with live memory actions, memory explorer, timeline, eval dashboard
 - Mem0 row on a higher-quota API
 - GRPO-trained policy on a small model (needs a GPU)
 - Shared HTTP MCP server for concurrent clients
