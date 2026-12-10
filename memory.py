@@ -19,7 +19,9 @@ class Recall:
         if policy == "rules":
             from policy_rules import decide
         elif policy == "llm":
-            from policy_llm import decide          # Step 10
+            from policy_llm import decide
+        elif policy == "learned":
+            from policy_learned import decide          
         else:
             raise ValueError(policy)
         self._decide = decide

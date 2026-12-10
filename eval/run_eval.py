@@ -22,10 +22,16 @@ HERE = Path(__file__).parent
 RESULTS = HERE / "results"
 JUDGE_MODEL = os.getenv("JUDGE_MODEL", "openai/gpt-oss-20b")
 
+def _mem0():
+    from baseline_mem0 import Mem0Memory
+    return Mem0Memory()
+
 SYSTEMS = {
     "naive": lambda: NaiveMemory(),
     "rules": lambda: Recall(policy="rules", ephemeral=True),
     "llm":   lambda: Recall(policy="llm", ephemeral=True),
+    "learned": lambda: Recall(policy="learned", ephemeral=True),
+    "mem0":  lambda: _mem0(),
 }
 
 JUDGE = """You grade an answer produced by a memory-backed assistant.
@@ -169,9 +175,13 @@ if __name__ == "__main__":
     ap.add_argument("--locomo", action="store_true", help="also run the LoCoMo subset")
     ap.add_argument("--convs", type=int, default=1)
     ap.add_argument("--sessions", type=int, default=5)
+    ap.add_argument("--ids", type=int, nargs="+", default=None, help="only these case ids")
     args = ap.parse_args()
 
-    cases = [json.loads(l) for l in open(HERE / "recall_stale.jsonl")][:args.limit]
+    cases = [json.loads(l) for l in open(HERE / "recall_stale.jsonl")]
+    if args.ids:
+        cases = [c for c in cases if c["id"] in args.ids]
+    cases = cases[:args.limit]
 
     for name in args.systems:
         print(f"\n=== {name}: {len(cases)} cases ===")
