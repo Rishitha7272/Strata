@@ -2,21 +2,21 @@
   "stale": {
     "n": 50,
     "qa_acc": 40.0,
-    "current_acc": 30.0,
-    "stale_err": 5.0,
-    "temporal_acc": 20.0,
-    "expired_acc": 0,
+    "current_acc": 25.0,
+    "stale_err": 15.0,
+    "temporal_acc": 10.0,
+    "expired_acc": 25.0,
     "merged_acc": 100,
     "duplicate_acc": 100,
-    "mem_size": 2.16,
-    "remember_ms": 2734,
+    "mem_size": 2.14,
+    "remember_ms": 3416,
     "recall_ms": 13
   },
   "locomo": {
     "n": 19,
-    "qa_acc": 15.8,
+    "qa_acc": 21.1,
     "multi_hop": 33.3,
-    "single_hop": 11.1,
+    "single_hop": 22.2,
     "temporal": 14.3
   }
 }

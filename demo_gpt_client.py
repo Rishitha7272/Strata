@@ -17,7 +17,8 @@ SYSTEM = """You are a helpful assistant with long-term memory through the Recall
 Before answering any personal question, call recall.
 When the user shares a personal fact or a change, call remember with their words.
 Only state personal facts that appear in the recall results.
-If something is not in the results, say you don't know it. Never guess.
+Answer each part of the question separately: give what the results contain,
+and say "I don't know" only for the parts they don't cover. Never guess.
 Answer briefly."""
 
 

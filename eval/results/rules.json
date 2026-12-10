@@ -8,8 +8,15 @@
     "expired_acc": 100,
     "merged_acc": 100,
     "duplicate_acc": 100,
-    "mem_size": 1.06,
-    "remember_ms": 3220,
+    "mem_size": 1.16,
+    "remember_ms": 3842,
     "recall_ms": 11
+  },
+  "locomo": {
+    "n": 19,
+    "qa_acc": 26.3,
+    "multi_hop": 33.3,
+    "single_hop": 22.2,
+    "temporal": 28.6
   }
 }
