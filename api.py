@@ -27,7 +27,7 @@ app.add_middleware(
 
 lock = threading.Lock()
 settings: dict[str, Any] = {"policy": "rules", "day_offset": 0}
-mem = Recall(policy=settings["policy"])
+mem: Optional[Recall] = None
 
 
 class Broadcaster:
@@ -65,7 +65,10 @@ events = Broadcaster()
 
 @app.on_event("startup")
 async def _on_startup() -> None:
+    global mem
     events.set_loop(asyncio.get_running_loop())
+    if mem is None:
+        mem = Recall(policy=settings["policy"])
 
 
 def now() -> datetime:
@@ -108,12 +111,12 @@ class DemoIn(BaseModel):
 
 
 @app.get("/api/health")
-def health():
+async def health():
     return {"status": "ok", "policy": settings["policy"], "day_offset": settings["day_offset"]}
 
 
 @app.post("/api/remember")
-def remember(body: RememberIn):
+async def remember(body: RememberIn):
     with lock:
         actions = mem.remember(body.text, now=now())
         mem.maintain(now=now())
@@ -122,14 +125,14 @@ def remember(body: RememberIn):
 
 
 @app.get("/api/recall")
-def recall(q: str = Query(""), k: int = Query(5, ge=1, le=50)):
+async def recall(q: str = Query(""), k: int = Query(5, ge=1, le=50)):
     with lock:
         results = mem.recall(q, now=now(), k=k)
     return [_label_memory(m) for m in results]
 
 
 @app.post("/api/chat")
-def chat(body: ChatIn):
+async def chat(body: ChatIn):
     system_prompt = (
         "You are a helpful assistant with long-term memory through the Recall tools.\n"
         "Before answering any personal question, call recall.\n"
@@ -248,7 +251,7 @@ def chat(body: ChatIn):
 
 
 @app.get("/api/memories")
-def list_memories(
+async def list_memories(
     status: Optional[str] = Query(None),
     subject: Optional[str] = Query(None),
     type: Optional[str] = Query(None),
@@ -275,7 +278,7 @@ def list_memories(
 
 
 @app.get("/api/memories/{mem_id}")
-def get_memory(mem_id: str):
+async def get_memory(mem_id: str):
     with lock:
         row = mem.s.get(mem_id)
         if not row:
@@ -285,7 +288,7 @@ def get_memory(mem_id: str):
 
 
 @app.delete("/api/memories/{mem_id}")
-def delete_memory(mem_id: str):
+async def delete_memory(mem_id: str):
     with lock:
         row = mem.s.get(mem_id)
         if not row:
@@ -296,7 +299,7 @@ def delete_memory(mem_id: str):
 
 
 @app.get("/api/subjects")
-def list_subjects():
+async def list_subjects():
     with lock:
         rows = mem.s.all()
     counts: dict[str, dict[str, int]] = {}
@@ -315,14 +318,14 @@ def list_subjects():
 
 
 @app.get("/api/history/{subject}")
-def subject_history(subject: str):
+async def subject_history(subject: str):
     with lock:
         rows = mem.history(subject)
     return sorted(rows, key=lambda r: r.get("valid_from") or "")
 
 
 @app.get("/api/audit")
-def list_audit(
+async def list_audit(
     action: Optional[str] = Query(None),
     policy: Optional[str] = Query(None),
     limit: int = Query(100, ge=1, le=1000),
@@ -338,7 +341,7 @@ def list_audit(
 
 
 @app.post("/api/maintenance")
-def run_maintenance():
+async def run_maintenance():
     with lock:
         report = mem.maintain(now=now())
     if report:
@@ -347,12 +350,12 @@ def run_maintenance():
 
 
 @app.get("/api/settings")
-def get_settings():
+async def get_settings():
     return dict(settings)
 
 
 @app.put("/api/settings")
-def update_settings(body: SettingsIn):
+async def update_settings(body: SettingsIn):
     global mem
     with lock:
         if body.policy is not None and body.policy != settings["policy"]:
@@ -362,12 +365,15 @@ def update_settings(body: SettingsIn):
             mem = Recall(policy=body.policy)
         if body.day_offset is not None:
             settings["day_offset"] = int(body.day_offset)
+            report = mem.maintain(now=now())
+            if report:
+                events.publish("memory.changed", {"maintenance": report})
     events.publish("settings.changed", dict(settings))
     return dict(settings)
 
 
 @app.post("/api/reset")
-def reset_store():
+async def reset_store():
     global mem
     with lock:
         for row in mem.s.all():
@@ -380,7 +386,7 @@ def reset_store():
 
 
 @app.post("/api/demo")
-def load_demo(body: DemoIn):
+async def load_demo(body: DemoIn):
     if body.scenario != "chennai":
         raise HTTPException(status_code=400, detail="Unknown scenario")
     base = datetime.now()
