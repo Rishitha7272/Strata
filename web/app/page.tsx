@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import {
   Send,
@@ -52,6 +52,14 @@ export default function ChatPage() {
   const [activeId, setActiveId] = useState<string>("");
   const [input, setInput] = useState("");
   const [hydrated, setHydrated] = useState(false);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
+  }, [input]);
 
   useEffect(() => {
     try {
@@ -156,7 +164,7 @@ export default function ChatPage() {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 h-[calc(100vh-8rem)]">
       {/* Left Sidebar: Recent Chats */}
-      <aside className="lg:col-span-3 flex flex-col bg-white border border-zinc-200 rounded-xl shadow-sm overflow-hidden">
+      <aside className="lg:col-span-2 flex flex-col bg-white border border-zinc-200 rounded-xl shadow-sm overflow-hidden">
         <div className="p-3 border-b border-zinc-200">
           <button
             onClick={handleNewChat}
@@ -203,7 +211,7 @@ export default function ChatPage() {
       </aside>
 
       {/* Center: Chat Pane */}
-      <div className="lg:col-span-5 flex flex-col bg-white border border-zinc-200 rounded-xl shadow-sm overflow-hidden">
+      <div className="lg:col-span-6 flex flex-col bg-white border border-zinc-200 rounded-xl shadow-sm overflow-hidden">
         <div className="px-4 py-3 border-b border-zinc-200 flex items-center justify-between bg-zinc-50/50">
           <h1 className="font-semibold text-sm text-zinc-800 truncate">
             {activeSession?.title || "Chat Playground"}
@@ -278,19 +286,26 @@ export default function ChatPage() {
             e.preventDefault();
             handleSend();
           }}
-          className="p-3 border-t border-zinc-200 flex gap-2 bg-white"
+          className="p-3 border-t border-zinc-200 flex items-end gap-2 bg-white"
         >
-          <input
-            type="text"
+          <textarea
+            ref={textareaRef}
+            rows={1}
             value={input}
             onChange={(e) => setInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                handleSend();
+              }
+            }}
             placeholder="Tell Recall something..."
-            className="flex-1 px-3.5 py-2 text-sm border border-zinc-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-zinc-900"
+            className="flex-1 px-3.5 py-2 text-sm border border-zinc-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-zinc-900 resize-none overflow-y-auto max-h-40 leading-5"
           />
           <button
             type="submit"
             disabled={!input.trim() || chatMut.isPending}
-            className="px-4 py-2 bg-zinc-900 text-white rounded-lg text-sm font-medium hover:bg-zinc-800 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1.5"
+            className="px-4 py-2 bg-zinc-900 text-white rounded-lg text-sm font-medium hover:bg-zinc-800 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1.5 shrink-0"
           >
             {chatMut.isPending ? (
               <Loader2 className="w-4 h-4 animate-spin" />

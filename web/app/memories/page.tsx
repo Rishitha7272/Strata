@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Search, Trash2, X } from "lucide-react";
+import { RotateCcw, Search, Trash2, X } from "lucide-react";
 import { api } from "@/lib/api";
 import type { Memory } from "@/lib/types";
 import { ActionBadge } from "@/components/ActionBadge";
@@ -13,6 +13,7 @@ export default function MemoriesPage() {
   const [status, setStatus] = useState("all");
   const [subject, setSubject] = useState("all");
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [confirmReset, setConfirmReset] = useState(false);
 
   const { data: memories = [], isLoading } = useQuery({
     queryKey: ["memories", status, subject, q],
@@ -42,6 +43,19 @@ export default function MemoriesPage() {
       queryClient.invalidateQueries({ queryKey: ["memories"] });
       queryClient.invalidateQueries({ queryKey: ["subjects"] });
       queryClient.invalidateQueries({ queryKey: ["audit"] });
+    },
+  });
+
+  const resetMut = useMutation({
+    mutationFn: () => api.resetStore(),
+    onSuccess: () => {
+      setSelectedId(null);
+      setConfirmReset(false);
+      queryClient.invalidateQueries({ queryKey: ["memories"] });
+      queryClient.invalidateQueries({ queryKey: ["subjects"] });
+      queryClient.invalidateQueries({ queryKey: ["audit"] });
+      queryClient.invalidateQueries({ queryKey: ["history"] });
+      queryClient.invalidateQueries({ queryKey: ["settings"] });
     },
   });
 
@@ -91,6 +105,13 @@ export default function MemoriesPage() {
               </option>
             ))}
           </select>
+          <button
+            onClick={() => setConfirmReset(true)}
+            className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-lg border border-red-200 bg-red-50 text-red-700 hover:bg-red-100 cursor-pointer"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            Reset
+          </button>
         </div>
       </div>
 
@@ -218,6 +239,32 @@ export default function MemoriesPage() {
           </div>
         )}
       </div>
+
+      {confirmReset && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="bg-white border border-zinc-200 rounded-xl shadow-lg max-w-sm w-full p-5 space-y-4">
+            <p className="text-sm font-medium text-zinc-900">
+              Are you sure you want to clear all the memory?
+            </p>
+            <div className="flex justify-end gap-2">
+              <button
+                onClick={() => setConfirmReset(false)}
+                disabled={resetMut.isPending}
+                className="px-3.5 py-1.5 text-sm rounded-lg border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => resetMut.mutate()}
+                disabled={resetMut.isPending}
+                className="px-3.5 py-1.5 text-sm font-medium rounded-lg bg-red-600 text-white hover:bg-red-700 disabled:opacity-50 cursor-pointer"
+              >
+                {resetMut.isPending ? "Clearing..." : "Yes"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
