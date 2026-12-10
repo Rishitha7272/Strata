@@ -1,16 +1,16 @@
 {
   "stale": {
     "n": 50,
-    "qa_acc": 38.0,
-    "current_acc": 15.0,
-    "stale_err": 5.0,
-    "temporal_acc": 50.0,
+    "qa_acc": 36.0,
+    "current_acc": 20.0,
+    "stale_err": 10.0,
+    "temporal_acc": 20.0,
     "expired_acc": 0,
-    "merged_acc": 85.7,
+    "merged_acc": 100,
     "duplicate_acc": 100,
     "mem_size": 2.16,
-    "remember_ms": 2260,
-    "recall_ms": 14
+    "remember_ms": 18644,
+    "recall_ms": 13
   },
   "locomo": {
     "n": 37,
