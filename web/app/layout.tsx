@@ -15,10 +15,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className="bg-zinc-50 text-zinc-900 min-h-screen antialiased">
+      <body className="bg-[#f8f9fb] text-zinc-900 min-h-screen antialiased">
         <Providers>
           <TopNav />
-          <main className="max-w-7xl mx-auto px-4 py-6">{children}</main>
+          <main className="max-w-[1440px] mx-auto px-6 py-5">{children}</main>
         </Providers>
       </body>
     </html>
