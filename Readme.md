@@ -184,3 +184,37 @@ python eval/ablations.py --ids 1 3 13 14 21 29 31 37 40 41 46 50
 
 ## Acknowledgements
 LoCoMo dataset by Snap Research (CC BY-NC 4.0), downloaded separately and not redistributed here.
+
+## Web UI (Backend + Frontend)
+
+### Backend (`api.py`)
+```bash
+pip install fastapi uvicorn sse-starlette
+uvicorn api:app --reload --port 8000
+```
+
+### Frontend (`web/`)
+```bash
+cd web
+npm install
+npm run dev
+```
+
+Open `http://localhost:3000` (or the port printed by `npm run dev`). Next.js rewrites `/api/*` to `http://localhost:8000/api/*`.
+
+## Web UI (Backend + Frontend)
+
+### Backend (`api.py`)
+```bash
+pip install fastapi uvicorn sse-starlette
+uvicorn api:app --reload --port 8000
+```
+
+### Frontend (`web/`)
+```bash
+cd web
+npm install
+npm run dev
+```
+
+Open `http://localhost:3000` (or the port printed by `npm run dev`). Next.js rewrites `/api/*` to `http://localhost:8000/api/*`.
