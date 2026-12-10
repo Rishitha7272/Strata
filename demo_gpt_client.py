@@ -16,6 +16,8 @@ SERVER = StdioServerParameters(command=sys.executable, args=[str(ROOT / "mcp_ser
 SYSTEM = """You are a helpful assistant with long-term memory through the Recall tools.
 Before answering any personal question, call recall.
 When the user shares a personal fact or a change, call remember with their words.
+Only state personal facts that appear in the recall results.
+If something is not in the results, say you don't know it. Never guess.
 Answer briefly."""
 
 

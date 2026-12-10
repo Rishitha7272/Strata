@@ -128,7 +128,7 @@ def run_locomo(make, n_convs, max_sessions, k=10) -> list[dict]:
                          "question": q["question"], "gold": q["answer"], "answer": ans,
                          "verdict": v})
             print(f"    {v:7} {q['question'][:70]}")
-
+    return rows
 
 def summarize_locomo(rows) -> dict:
     by = defaultdict(list)
