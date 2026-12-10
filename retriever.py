@@ -45,11 +45,11 @@ def format_memories(results: list[dict]) -> str:
     for r in results:
         start = r["valid_from"][:10]
         if r["status"] == "active":
-            lines.append(f"[current] {r['text']} (since {start})")
+            until = f", until {r['expires_at'][:10]}" if r.get("expires_at") else ""
+            lines.append(f"[current] {r['text']} (since {start}{until})")
         else:
             lines.append(f"[archived] {r['text']} ({start} → {(r['valid_to'] or '?')[:10]})")
     return "\n".join(lines) if lines else "(no relevant memories)"
-
 
 # ---------- smoke test ----------
 if __name__ == "__main__":

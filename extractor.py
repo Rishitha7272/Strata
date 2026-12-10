@@ -40,6 +40,7 @@ Rules:
   ("User does not play badminton", "User is no longer close friends with Kavya").
 - Anything limited to a time window (today, tomorrow, this week, till Sunday) is temporary, even if it
   is also an event. "In Mumbai this week for a hackathon" -> temporary, subject travel.
+  - A time phrase applies to every fact it covers: "moved to X and joined Y last month" -> both get 30.
 - Nothing worth remembering -> {"facts": []}"""
 
 SPEAKERS_ADDON = """
