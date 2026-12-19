@@ -34,7 +34,7 @@ ANN = {
     2:  sup("User works at Infosys as a data analyst", "User works at Zoho", "work"),
     3:  [[F("User loves coffee and drinks it every morning", "drink", type="preference")],
          [F("User does not drink coffee", "drink", "SUPERSEDE", "f1", "preference"),
-          F("User drinks green tea", "drink", type="preference")]],
+          F("User drinks green tea", "drink", type="preference", alt=["MERGE"])]],
     4:  sup("User's phone is an iPhone 12", "User's phone is a Pixel 8", "devices", offset=7),
     5:  sup("User is vegetarian", "User is pescatarian", "food", "preference"),
     6:  sup("User's manager is Ravi", "User's manager is Sneha", "work"),

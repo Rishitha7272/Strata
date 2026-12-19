@@ -90,8 +90,10 @@ It is exposed over **MCP**, so Claude, GPT, or any agent can share one memory.
 | **Forget** | Temporary fact expired, or unused + low confidence | "busy with exams this week" |
 
 **Design choices**
-- **Two stores, one id.** SQLite is the source of truth; Chroma holds vectors. Writes go
-  SQLite → Chroma with rollback and undo, so the stores never disagree.
+- **Two stores, one id.** SQLite is the source of truth; Chroma holds vectors. Vector updates
+  are applied after the SQLite write, with compensating undo on failure. This is best-effort,
+  not a cross-database transaction: a crash mid-write can leave the stores out of sync, and
+  `VectorIndex.rebuild_from(store)` repairs any drift. An outbox with retries is on the roadmap.
 - **Archive, don't delete.** Old facts keep `valid_from` / `valid_to`; "before" questions still work.
 - **Time is injected** (`now` is a parameter), so tests jump from Day 0 to Day 240 instantly.
 - **Every action is audited**: *"ARCHIVE m_3f2a: replaced by new residence fact (contra 0.99)"*.

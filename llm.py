@@ -6,6 +6,8 @@ import openai
 
 import config
 
+USAGE = {"calls": 0, "cache_hits": 0, "input_tokens": 0, "output_tokens": 0}
+
 
 @lru_cache(maxsize=1)
 def client() -> openai.OpenAI:
@@ -34,6 +36,10 @@ def chat(messages, model=None, json_mode=False, max_tokens=800,
     for attempt in range(retries):
         try:
             r = client().chat.completions.create(**kwargs)
+            USAGE["calls"] += 1
+            if getattr(r, "usage", None):
+                USAGE["input_tokens"] += r.usage.prompt_tokens or 0
+                USAGE["output_tokens"] += r.usage.completion_tokens or 0
             return r.choices[0].message.content or ""
         except openai.RateLimitError as e:
             last = e
